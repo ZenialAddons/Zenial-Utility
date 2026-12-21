@@ -5,6 +5,18 @@ local A, L, tr = NS.Adapter, NS.Logic, NS.Text
 
 local function db() return NS.App.db end
 local function comfort(key) return db().modComfort and db()[key] end
+
+-- ZENIAL Quest has the say over accepting and handing in while its own switch for that step is on (owner's word).
+local function questAddonHandles(step)
+    local zq = _G.ZenialQuest
+    if type(zq) ~= "table" or type(zq.HandlesQuests) ~= "function" then return false end
+    local ok, handles = pcall(zq.HandlesQuests, step)
+    return ok and handles == true
+end
+local function questComfort(key)
+    if not comfort(key) then return false end
+    return not questAddonHandles(key == "questAccept" and "accept" or "turnIn")
+end
 local function warning(key) return db().modWarnings and db()[key] end
 local function extra(key) return db().modExtras and db()[key] end
 local function shiftHeld() return A.Call(IsShiftKeyDown) == true end
@@ -179,11 +191,11 @@ function H.QuestEvent(event)
     if shiftHeld() then return end
     local questID = A.Call(GetQuestID)
     if event == "QUEST_DETAIL" then
-        if comfort("questAccept") and detailAllowed(questID) and once("accept", questID) then A.Call(AcceptQuest) end
+        if questComfort("questAccept") and detailAllowed(questID) and once("accept", questID) then A.Call(AcceptQuest) end
     elseif event == "QUEST_PROGRESS" then
-        if comfort("questTurnIn") and A.Call(IsQuestCompletable) == true and (tonumber(A.Call(GetQuestMoneyToGet)) or 0) == 0 and once("progress", questID) then A.Call(CompleteQuest) end
+        if questComfort("questTurnIn") and A.Call(IsQuestCompletable) == true and (tonumber(A.Call(GetQuestMoneyToGet)) or 0) == 0 and once("progress", questID) then A.Call(CompleteQuest) end
     elseif event == "QUEST_COMPLETE" then
-        if comfort("questTurnIn") and (tonumber(A.Call(GetNumQuestChoices)) or 0) <= 1 and (tonumber(A.Call(GetQuestMoneyToGet)) or 0) == 0 and once("reward", questID) then A.Call(GetQuestReward, 1) end
+        if questComfort("questTurnIn") and (tonumber(A.Call(GetNumQuestChoices)) or 0) <= 1 and (tonumber(A.Call(GetQuestMoneyToGet)) or 0) == 0 and once("reward", questID) then A.Call(GetQuestReward, 1) end
     elseif event == "GOSSIP_SHOW" then
         H.GossipQuests()
     elseif event == "QUEST_GREETING" then
@@ -194,12 +206,12 @@ end
 function H.GossipQuests()
     local api = _G.C_GossipInfo
     if not api then return end
-    if comfort("questTurnIn") then
+    if questComfort("questTurnIn") then
         for _, quest in ipairs(A.Call(api.GetActiveQuests) or {}) do
             if quest.isComplete and once("select", quest.questID) then A.Call(api.SelectActiveQuest, quest.questID); return end
         end
     end
-    if comfort("questAccept") then
+    if questComfort("questAccept") then
         for _, quest in ipairs(A.Call(api.GetAvailableQuests) or {}) do
             local repeatOk = db().questRepeatable or not quest.repeatable
             if repeatOk and bandAllowed(quest.questLevel, quest.isTrivial) and once("offer", quest.questID) then
@@ -211,7 +223,7 @@ function H.GossipQuests()
 end
 
 function H.GreetingQuests()
-    if comfort("questTurnIn") then
+    if questComfort("questTurnIn") then
         for index = 1, tonumber(A.Call(GetNumActiveQuests)) or 0 do
             local title, complete = A.Call(GetActiveTitle, index)
             -- By quest and not by line: the list moves up after each turn-in.
@@ -219,7 +231,7 @@ function H.GreetingQuests()
             if complete and once("select", key) then A.Call(SelectActiveQuest, index); return end
         end
     end
-    if comfort("questAccept") then
+    if questComfort("questAccept") then
         for index = 1, tonumber(A.Call(GetNumAvailableQuests)) or 0 do
             local trivial, _, repeatable, _, questID = A.Call(GetAvailableQuestInfo, index)
             local repeatOk = db().questRepeatable or repeatable ~= true
