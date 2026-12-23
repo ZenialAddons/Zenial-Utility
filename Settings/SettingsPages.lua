@@ -136,7 +136,8 @@ U.Quick = {
             return other and string.format(tr("Läuft über %s", "Shown by %s"), other) or nil
         end},
     {key = "modBuffs", title = {"Buff-Warnungen", "Buff warnings"},
-        desc = {"Zeigt Hinweise auf fehlende oder auslaufende Buffs.", "Shows hints for missing or expiring buffs."}, open = jumpTo("buffs")},
+        desc = {"Zeigt Hinweise auf fehlende oder auslaufende Buffs.", "Shows hints for missing or expiring buffs."}, open = jumpTo("buffs"),
+        blocked = function() return NS.Reminders.Owned() and tr("Läuft über ZENIAL UI", "Runs in ZENIAL UI") or nil end},
     {key = "modInfoBar", title = {"Infoleiste", "Info bar"},
         desc = {"Zeigt Informationen wie Gold, Zeit und Ort.", "Shows information such as gold, time and location."}, open = jumpTo("infobar")},
     {id = "errorFilter", title = {"Fehlermeldungen filtern", "Filter error messages"},
@@ -665,6 +666,12 @@ U.AddPage({id = "tooltip", group = GROUP_SETTINGS, title = {"Tooltips", "Tooltip
 ----------------------------------------------------------------------
 -- Buff warning bars
 ----------------------------------------------------------------------
+-- While ZENIAL UI runs the reminders, every row of the page is locked and says so; the values stay as they are.
+local function buffsFree()
+    if NS.Reminders.Owned() then return false, NS.Reminders.OwnedText() end
+    return true
+end
+
 local function selectedBar(v)
     local bars = db().warnBars
     v.barIndex = math.max(1, math.min(#bars, v.barIndex or 1))
@@ -679,24 +686,24 @@ end
 
 local function buildBars(form, v)
     local R, B = NS.Reminders, NS.WarnBars
-    form:Select({anchor = "barPick", label = {"Leiste bearbeiten", "Edit bar"}, options = barOptions, translate = false,
+    form:Select({anchor = "barPick", label = {"Leiste bearbeiten", "Edit bar"}, options = barOptions, translate = false, enabled = buffsFree,
         get = function() return selectedBar(v).id end,
         set = function(id)
             for index, bar in ipairs(db().warnBars) do if bar.id == id then v.barIndex = index end end
         end})
-    form:Input({anchor = "barName", label = {"Name der Leiste", "Bar name"}, maxLetters = 120,
+    form:Input({anchor = "barName", label = {"Name der Leiste", "Bar name"}, maxLetters = 120, enabled = buffsFree,
         get = function() return selectedBar(v).name end,
         set = function(text)
             selectedBar(v).name = text ~= "" and text or selectedBar(v).id
             NS.Profiles.Store()
         end})
     form:Buttons({
-        {text = {"Neue Leiste", "New bar"}, width = 140, onClick = function()
+        {text = {"Neue Leiste", "New bar"}, width = 140, enabled = buffsFree, onClick = function()
             if not R.AddBar(tr("Neue Leiste", "New bar")) then v:SetMessage(tr("Mehr Leisten sind nicht möglich.", "No more bars possible.")); return end
             v.barIndex = #db().warnBars
             v:Changed()
         end},
-        {text = {"Leiste löschen …", "Delete bar …"}, width = 150, variant = "danger", onClick = function()
+        {text = {"Leiste löschen …", "Delete bar …"}, width = 150, variant = "danger", enabled = buffsFree, onClick = function()
             local bar = selectedBar(v)
             if bar.id == L.GeneralBar then v:SetMessage(tr("Die allgemeine Leiste bleibt bestehen.", "The general bar stays.")); return end
             U.Confirm(v, tr("Leiste löschen?", "Delete bar?"), string.format(tr("„%s“ wird gelöscht. Ihre Einträge wandern auf die allgemeine Leiste.", "“%s” is deleted. Its entries move to the general bar."), bar.name),
@@ -707,15 +714,15 @@ local function buildBars(form, v)
                 end, "danger")
         end},
     })
-    form:Slider({anchor = "barSize", label = {"Symbolgröße", "Icon size"}, min = 16, max = 64, step = 2, suffix = " px",
+    form:Slider({anchor = "barSize", label = {"Symbolgröße", "Icon size"}, min = 16, max = 64, step = 2, suffix = " px", enabled = buffsFree,
         get = function() return selectedBar(v).size end, set = function(value) selectedBar(v).size = value end})
-    form:Select({anchor = "barGrow", label = {"Wachstumsrichtung", "Growth direction"},
+    form:Select({anchor = "barGrow", label = {"Wachstumsrichtung", "Growth direction"}, enabled = buffsFree,
         options = {{"RIGHT", {"Nach rechts", "To the right"}}, {"LEFT", {"Nach links", "To the left"}}, {"UP", {"Nach oben", "Upward"}}, {"DOWN", {"Nach unten", "Downward"}}},
         get = function() return selectedBar(v).grow end, set = function(value) selectedBar(v).grow = value end})
-    form:Toggle({anchor = "barCountdown", label = {"Restzeit auf den Symbolen", "Time left on the icons"},
+    form:Toggle({anchor = "barCountdown", label = {"Restzeit auf den Symbolen", "Time left on the icons"}, enabled = buffsFree,
         get = function() return selectedBar(v).countdown end, set = function(value) selectedBar(v).countdown = value end})
     form:Buttons({
-        {text = {"Leisten verschieben", "Move bars"}, width = 180, onClick = function()
+        {text = {"Leisten verschieben", "Move bars"}, width = 180, enabled = buffsFree, onClick = function()
             -- With ZENIAL UI the bars are moved in its editor; the settings may be open inside ZENIAL Community.
             if not B.moving and B.OpenEditor(selectedBar(v).id) then
                 v:CloseTransient()
@@ -726,8 +733,8 @@ local function buildBars(form, v)
             B.SetMoving(not B.moving)
             v:SetMessage(B.moving and tr("Leisten ziehen, danach erneut klicken.", "Drag the bars, then click again.") or tr("Position gespeichert.", "Position saved."))
         end},
-        {text = {"Vorschau zeigen", "Show preview"}, width = 160, onClick = function() B.SetPreview(not B.preview) end},
-        {text = {"Alle Leisten zurücksetzen …", "Reset all bars …"}, width = 220, onClick = function()
+        {text = {"Vorschau zeigen", "Show preview"}, width = 160, enabled = buffsFree, onClick = function() B.SetPreview(not B.preview) end},
+        {text = {"Alle Leisten zurücksetzen …", "Reset all bars …"}, width = 220, enabled = buffsFree, onClick = function()
             U.Confirm(v, tr("Alle Leisten zurücksetzen?", "Reset all bars?"), tr("Eigene Leisten werden gelöscht, Größe und Position kehren zum Standard zurück. Die Einträge bleiben eingestellt.", "Own bars are deleted, size and position return to the default. The entries keep their settings."),
                 tr("Zurücksetzen", "Reset"), function()
                     db().warnBars = L.DefaultBars()
@@ -746,7 +753,10 @@ local function buildEntries(form, v)
     for _, entry in ipairs(NS.BuffData.classes[A.PlayerClass()] or {}) do classSet[entry] = true end
     for _, entry in ipairs(NS.BuffData.general) do generalSet[entry] = true end
     local lastGroup
-    local function barsOn() return db().modBuffs == true end
+    local function barsOn()
+        if NS.Reminders.Owned() then return buffsFree() end
+        return db().modBuffs == true
+    end
     for _, entry in ipairs(R.AllEntries()) do
         local group = classSet[entry] and tr("Klasse", "Class") or generalSet[entry] and tr("Sammeln und Lager", "Gathering and camp") or tr("Verbrauchsmaterial", "Consumables")
         if group ~= lastGroup then
@@ -780,14 +790,16 @@ U.AddPage({id = "buffs", group = GROUP_SETTINGS, title = {"Warnleisten", "Warnin
     desc = {"Symbole für fehlende oder auslaufende Buffs, Gifte und Verbrauchsmaterial.", "Icons for missing or expiring buffs, poisons and consumables."},
     keywords = "buff buffs reminder erinnerung verbrauchsmaterial consumables flask fläschchen",
     resetExtra = function(data) data.warnBars = L.DefaultBars(); data.reminders = {}; NS.Reminders.ForgetUsed() end,
+    locked = function() return NS.Reminders.Owned() end,
     nodes = {
         section("system", {"Warnleisten", "Warning bars"}, {"Erscheinen nur, wenn etwas fehlt, bald ausläuft oder ein höherer Rang erlernt ist. Im Kampf sperrt das Spiel Buffdaten; fehlende Buffs erscheinen erst danach wieder.",
             "Appear only when something is missing, about to end or a higher rank is learned. In combat the game locks buff data; missing buffs show again afterwards."}),
-        toggle("modBuffs", {"Warnleisten anzeigen", "Show warning bars"}, nil, {keywords = "buff warnung warning"}),
-        toggle("buffGroup", {"Gruppenbuffs zählen", "Count group buffs"}, {"Zeigt Mitglieder in Reichweite ohne deine Buffs. Die Reichweite ist grob.", "Shows members in range without your buffs. The range is rough."}, {parent = "modBuffs", keywords = "gruppe group party raid"}),
-        toggle("buffMounted", {"Auch beritten warnen", "Also warn while mounted"}, nil, {parent = "modBuffs", keywords = "reittier mount"}),
-        toggle("buffResting", {"Auch in Gasthäusern und Städten warnen", "Also warn in inns and cities"}, nil, {parent = "modBuffs", keywords = "gasthaus inn stadt city"}),
-        toggle("warnOnBars", {"Haltbarkeit, Taschen und Munition auch hier zeigen", "Also show durability, bags and ammo here"}, {"Nutzt die Warnhinweise von „Interface & Meldungen“.", "Uses the warnings from “Interface & messages”."}, {parent = "modBuffs"}),
+        note(function() return NS.Reminders.Owned() and NS.Reminders.OwnedText() or "" end, {ref = "buffsOwned", color = "gold"}),
+        toggle("modBuffs", {"Warnleisten anzeigen", "Show warning bars"}, nil, {keywords = "buff warnung warning", enabled = buffsFree}),
+        toggle("buffGroup", {"Gruppenbuffs zählen", "Count group buffs"}, {"Zeigt Mitglieder in Reichweite ohne deine Buffs. Die Reichweite ist grob.", "Shows members in range without your buffs. The range is rough."}, {parent = "modBuffs", keywords = "gruppe group party raid", enabled = buffsFree}),
+        toggle("buffMounted", {"Auch beritten warnen", "Also warn while mounted"}, nil, {parent = "modBuffs", keywords = "reittier mount", enabled = buffsFree}),
+        toggle("buffResting", {"Auch in Gasthäusern und Städten warnen", "Also warn in inns and cities"}, nil, {parent = "modBuffs", keywords = "gasthaus inn stadt city", enabled = buffsFree}),
+        toggle("warnOnBars", {"Haltbarkeit, Taschen und Munition auch hier zeigen", "Also show durability, bags and ammo here"}, {"Nutzt die Warnhinweise von „Interface & Meldungen“.", "Uses the warnings from “Interface & messages”."}, {parent = "modBuffs", enabled = buffsFree}),
         section("bars", {"Leisten", "Bars"}, {"Mehrere Leisten, zum Beispiel getrennt für Kampf und Verbrauchsmaterial.", "Several bars, for example separate ones for combat and consumables."}, "leiste bar position"),
         custom("barEditor", buildBars, {
             {id = "bars", title = {"Leisten verschieben", "Move bars"}, keywords = "position"},

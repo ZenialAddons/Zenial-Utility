@@ -174,7 +174,8 @@ local function sync()
     if not ui or not ui.AddElement or B.syncing then return end
     B.syncing = true
     local wanted = {}
-    if db().modBuffs == true then
+    -- While ZENIAL UI runs the reminders itself, the bars are not elements of its editor.
+    if db().modBuffs == true and not NS.Reminders.Owned() then
         for _, spec in ipairs(db().warnBars) do
             local state = table.concat({spec.name, spec.size, spec.grow, tostring(spec.x), tostring(spec.y)}, "|")
             wanted[spec.id] = true
@@ -290,7 +291,7 @@ function B.Render(items)
     B.last = items
     sync()
     local preview = B.preview or B.editing
-    local on = data.modBuffs == true or preview or B.moving
+    local on = (data.modBuffs == true or preview or B.moving) and not NS.Reminders.Owned()
     if on then
         local byBar = {}
         for _, item in ipairs(items or {}) do

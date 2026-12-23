@@ -123,9 +123,11 @@ local function rowSpec(node)
     }
     if node.enabled then
         local enabled, reason = node.enabled, node.parentHint
+        -- A second return value of node.enabled is the reason shown on the locked row.
         spec.enabled = function()
-            if enabled() then return true end
-            return false, reason
+            local ok, why = enabled()
+            if ok then return true end
+            return false, why or reason
         end
     end
     return spec
@@ -187,6 +189,8 @@ local function addReset(form, host, def)
     form:Card()
     form:Buttons({{text = {"Standardwerte wiederherstellen", "Restore defaults"}, width = 260,
         tip = {"Setzt nur die Einstellungen dieser Seite zurück. Vorher wird nachgefragt.", "Resets only the settings on this page. You are asked first."},
+        -- def.locked: the page is run elsewhere for now, so nothing on it is reset.
+        enabled = def.locked and function() return not def.locked() end or nil,
         onClick = function() U.ConfirmPageReset(host, def) end}})
 end
 

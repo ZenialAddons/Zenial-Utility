@@ -8,7 +8,49 @@ local DEBOUNCE, GROUP_INTERVAL, GROUP_REFRESH, WEAPON_POLL, MAX_AURAS, CHARGE_WA
 
 local function db() return NS.App.db end
 
-function R.Enabled() return db().modBuffs == true end
+----------------------------------------------------------------------
+-- ZENIAL UI runs the reminders itself while ZenialUI.Owns("reminders") answers true. Utility then reads nothing,
+-- shows no bar and keeps its settings as they are. The answer is read at login, at ADDON_LOADED "ZenialUI" and on
+-- ZenialUI's callback.
+----------------------------------------------------------------------
+R.owned = false
+
+-- true only for a ZenialUI with the known interface that answers exactly true.
+local function readOwned()
+    local ui = _G.ZenialUI
+    if type(ui) ~= "table" or not ui.OwnsVersion or type(ui.Owns) ~= "function" then return false end
+    local ok, owned = pcall(ui.Owns, "reminders")
+    return ok and owned == true
+end
+
+function R.Owned() return R.owned == true end
+
+function R.OwnedText() return tr("Läuft über ZENIAL UI.", "Runs in ZENIAL UI.") end
+
+-- Reads the answer again; when it changed, the bars, the editor elements and open settings follow at once.
+function R.OwnerChanged()
+    local owned = readOwned()
+    if owned == R.owned then return false end
+    R.owned = owned
+    if owned and NS.WarnBars then NS.WarnBars.moving, NS.WarnBars.preview = false, false end
+    if not NS.App.db then return true end
+    R.SettingsChanged()
+    NS.SettingsUI.Refresh()
+    if NS.Setup and NS.Setup.wizard then NS.Setup.wizard:RefreshStep() end
+    return true
+end
+
+-- Registers the callback once per ZenialUI table and reads the answer.
+function R.ReadOwner()
+    local ui = _G.ZenialUI
+    if type(ui) == "table" and ui.OwnsVersion and type(ui.OnOwnsChanged) == "function" and R.hooked ~= ui then
+        if pcall(ui.OnOwnsChanged, function() R.OwnerChanged() end) then R.hooked = ui end
+    end
+    return R.OwnerChanged()
+end
+
+-- Utility shows its own bars: switched on here and not run by ZENIAL UI.
+function R.Enabled() return db().modBuffs == true and not R.owned end
 
 ----------------------------------------------------------------------
 -- Catalog: every entry that applies to this character, with its settings.

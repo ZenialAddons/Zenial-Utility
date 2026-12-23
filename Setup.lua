@@ -83,7 +83,12 @@ function S.Initialize(fresh)
     page("Neue Anzeigen", "New displays",
         "Diese Helfer zeigen etwas Neues an und bleiben aus, bis du sie wählst.",
         "These helpers show something new and stay off until you choose them.", function(form)
-        toggle(form, "modBuffs", "Warnleisten für Buffs und Verbrauchsmaterial", "Warning bars for buffs and consumables")
+        -- While ZENIAL UI runs the reminders, the bars are not offered here.
+        form:Toggle({key = "modBuffs", label = tr("Warnleisten für Buffs und Verbrauchsmaterial", "Warning bars for buffs and consumables"), enabled = function()
+            if NS.Reminders.Owned() then return false, NS.Reminders.OwnedText() end
+            return true
+        end})
+        form:Note({text = function() return NS.Reminders.Owned() and NS.Reminders.OwnedText() or "" end, tone = "warning"})
         toggle(form, "modInfoBar", "Infoleiste mit Gold, Zeit, Ort und mehr", "Info bar with gold, time, location and more")
         toggle(form, "questRewardValue", "Händlerwert auf Questbelohnungen", "Vendor value on quest rewards")
         toggle(form, "fastLoot", "Schnelles Plündern", "Fast looting")
@@ -102,7 +107,7 @@ function S.Initialize(fresh)
                 tr("Karte aufdecken: ", "Reveal map: ") .. ((reveal == "off" and tr("Aus", "Off")) or (reveal == "soft" and tr("Halbtransparent", "Translucent")) or tr("Voll", "Full")),
                 tr("Müll verkaufen / Reparieren: ", "Sell junk / repair: ") .. on(v.draft.vendorJunk) .. " / " .. on(v.draft.vendorRepair),
                 tr("Quests annehmen / abgeben: ", "Accept / turn in quests: ") .. on(v.draft.questAccept) .. " / " .. on(v.draft.questTurnIn),
-                tr("Warnleisten / Infoleiste: ", "Warning bars / info bar: ") .. on(v.draft.modBuffs) .. " / " .. on(v.draft.modInfoBar),
+                tr("Warnleisten / Infoleiste: ", "Warning bars / info bar: ") .. (NS.Reminders.Owned() and "ZENIAL UI" or on(v.draft.modBuffs)) .. " / " .. on(v.draft.modInfoBar),
             }, "\n\n")
         end})
     end)
@@ -112,7 +117,10 @@ function S.Initialize(fresh)
         capture = function() return sanitize(nil, NS.App.db) end,
         sanitize = sanitize,
         apply = function(draft)
-            for _, key in ipairs(KEYS) do NS.App.db[key] = draft[key] end
+            for _, key in ipairs(KEYS) do
+                -- The bars of Utility stay as they are while ZENIAL UI runs the reminders.
+                if key ~= "modBuffs" or not NS.Reminders.Owned() then NS.App.db[key] = draft[key] end
+            end
             NS.App:Changed()
             if draft.graphicsChoice == "beauty" or draft.graphicsChoice == "fps" then
                 local G = NS.Graphics

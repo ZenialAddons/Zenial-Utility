@@ -77,6 +77,8 @@ driver:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         if first == addonName then App:Initialize() end
         if App.db then MT.TryAttach() end
+        -- ZENIAL UI may load after Utility; its answer about the reminders is read again then.
+        if first == "ZenialUI" and App.db then NS.Reminders.ReadOwner() end
         return
     end
     if event == "PLAYER_LOGIN" then
@@ -87,6 +89,7 @@ driver:SetScript("OnEvent", function(_, event, ...)
         H.AttachTooltips()
         MT.Refresh()
         NS.Setup.Schedule()
+        NS.Reminders.ReadOwner()
         App:ModulesChanged()
         App:WakeTick()
         return
