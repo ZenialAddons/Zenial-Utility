@@ -274,7 +274,17 @@ local function blocked(event, addon, func)
     if not enabled() then return end
     local who, what = text(addon, 200), text(func, 200)
     local msg = event .. " " .. who .. " " .. what
-    add(msg, who, msg, "", "")
+    -- The event comes inside the refused call, so the stack names the line (the function itself is often "UNKNOWN()").
+    local stamp = clockNow()
+    if stamp - windowStart >= 1 or stamp < windowStart then windowStart, windowCalls = stamp, 0 end
+    windowCalls = windowCalls + 1
+    if windowCalls > E.STORM_CALLS and byMessage[normalize(msg)] then countKnown(msg); return end
+    local stack = ""
+    if type(debugstack) == "function" then
+        local ok, value = pcall(debugstack, 1)
+        if ok and type(value) == "string" and readable(value) then stack = trimStack(text(value, E.MAX_STACK)) end
+    end
+    add(msg .. "\n" .. stack:gsub("0x%x+", "0x"):sub(1, 300), who, msg, stack, "")
 end
 
 local function validEntry(entry)
