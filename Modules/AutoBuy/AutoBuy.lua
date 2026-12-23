@@ -100,7 +100,7 @@ end
 
 local function finishedPoisons()
     local total = 0
-    for _, item in ipairs(D.finishedPoisons) do total = total + A.ItemCount(item) end
+    for _, item in ipairs(NS.BuffData.poisonItems) do total = total + A.ItemCount(item) end
     return total
 end
 

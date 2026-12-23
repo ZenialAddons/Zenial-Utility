@@ -325,7 +325,7 @@ end
 function H.CarriesPoison()
     local api = _G.C_Item
     if not api then return false end
-    for _, item in ipairs(NS.ReagentData.finishedPoisons) do
+    for _, item in ipairs(NS.BuffData.poisonItems) do
         if A.ItemCount(item) > 0 and (A.Call(api.IsUsableItem, item)) == true then return true end
     end
     return false
