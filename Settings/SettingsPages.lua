@@ -718,7 +718,8 @@ local function buildBars(form, v)
         {text = {"Leisten verschieben", "Move bars"}, width = 180, onClick = function()
             -- With ZENIAL UI the bars are moved in its editor; the settings may be open inside ZENIAL Community.
             if not B.moving and B.OpenEditor(selectedBar(v).id) then
-                v:Close()
+                v:CloseTransient()
+                if not v.embedded then v.window:Close() end
                 if _G.ZenialCommunityFrame then _G.ZenialCommunityFrame:Hide() end
                 return
             end
