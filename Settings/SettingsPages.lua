@@ -424,7 +424,7 @@ U.AddPage({id = "loot", group = GROUP_SETTINGS, title = {"Beute & Händler", "Lo
         choice("lootRollGrow", {"Weitere Würfe erscheinen", "More rolls appear"}, {
             {"down", {"Darunter", "Below"}}, {"up", {"Darüber", "Above"}}},
             {parent = "lootRoll", keywords = "richtung direction unten oben down up würfel roll"}),
-        toggle("lootRollCompact", {"Alle Würfe kompakt anzeigen", "Show all rolls compact"}, {"Eine Zeile je Wurf statt der großen Karten.", "One line per roll instead of the large cards."}, {parent = "lootRoll", keywords = "kompakt compact klein small würfel roll"}),
+        toggle("lootRollCompact", {"Alle Würfe kompakt anzeigen", "Show all rolls compact"}, {"Eine Zeile je Wurf statt der Karten.", "One line per roll instead of the cards."}, {parent = "lootRoll", keywords = "kompakt compact klein small würfel roll"}),
         choice("lootRollHistorySize", {"Verlauf: Anzahl Einträge", "History: number of entries"}, {
             {20, {"20", "20"}}, {50, {"50", "50"}}, {100, {"100", "100"}}},
             {parent = "lootRoll", desc = {"Der Verlauf gehört dem Charakter und bleibt auf diesem Rechner.", "The history belongs to the character and stays on this computer."}, keywords = "verlauf history einträge entries würfel roll"}),
@@ -433,7 +433,7 @@ U.AddPage({id = "loot", group = GROUP_SETTINGS, title = {"Beute & Händler", "Lo
                 NS.LootRollDemo.Start()
                 v:SetMessage(tr("Vorschau läuft. Mit /zutil loot test beenden.", "Preview is running. End it with /zutil loot test."))
             end},
-            {text = {"Fenster verschieben", "Move window"}, width = 170, tip = {"Zeigt die Kopfzeile auch ohne laufenden Wurf. Fenster ziehen, danach erneut klicken. Während eines Wurfs lässt sich das Fenster immer an der Kopfzeile ziehen.", "Shows the header without a running roll. Drag the window, then click again. During a roll the window can always be dragged by its header."}, keywords = "verschieben move position würfel roll", action = function(v)
+            {text = {"Fenster verschieben", "Move window"}, width = 170, tip = {"Zeigt die Kopfzeile auch ohne laufenden Wurf. Fenster ziehen, danach erneut klicken. Während eines Wurfs lässt sich das Fenster an einer Karte ziehen.", "Shows the header without a running roll. Drag the window, then click again. During a roll the window can be dragged at a card."}, keywords = "verschieben move position würfel roll", action = function(v)
                 local cards = NS.LootRollCards
                 cards.SetMoving(not cards.moving)
                 v:SetMessage(cards.moving and tr("Fenster an die gewünschte Stelle ziehen, dann erneut auf „Fenster verschieben“ klicken.", "Drag the window where you want it, then click “Move window” again.") or tr("Position gespeichert.", "Position saved."))
