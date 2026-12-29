@@ -21,6 +21,7 @@ local ICON, PAD, SMALL = 36, 4, 18 -- the icon of a card, its room to the edge, 
 local TEXT_X = PAD + ICON + 6 -- where the two lines start
 local BTN_W, BTN_H, BTN_GAP, LINE2 = 54, 18, 3, 23 -- the choices of a card and the top of their line
 local BAR_WIDTH = CARD_W - 2
+local URGENT = 10 -- seconds: from here the time left and its bar take the warning colour
 local FLASH_TIME, FLASH_TIMES, FLASH_ALPHA = 0.5, 2, 0.6
 local BACKDROP = BackdropTemplateMixin and "BackdropTemplate" or nil
 
@@ -359,7 +360,7 @@ local function applyMode(card, large)
         card.close:SetPoint("TOPRIGHT", -3, -4)
         card.icon:SetPoint("TOPLEFT", 4, -3); card.icon:SetSize(20, 20)
         card.name:SetPoint("TOPLEFT", 28, -7); card.name:SetWidth(78)
-        -- One field: time left while open, the short status afterwards.
+        -- One field: time left while the roll runs, the short status afterwards.
         card.seconds:SetPoint("TOPLEFT", 108, -8); card.seconds:SetWidth(44); card.seconds:SetJustifyH("CENTER")
         -- The buttons end left of the X, so a card that moves up never puts a button under it.
         for index, button in ipairs(card.buttons) do
@@ -414,15 +415,18 @@ local function render(card, roll, large, now)
     local pending = roll.status == "PENDING"
     card.close:SetShown(not pending)
     local left = math.max(0, roll.endsAt - now)
-    -- The own choice does not end the roll: the choices keep their line until the result is there or the time is over.
+    -- The own choice does not end the roll: the time runs on for the others until the result is there or the time is over.
     local running = pending or (roll.status == "WAITING" and left > 0)
+    -- the last seconds of an open roll: warning colour on the time and its bar (the number itself says it without colour)
+    local urgent = pending and left <= URGENT
     local automatic = false
-    card.seconds:SetText(pending and string.format("%d", math.ceil(left)) or "")
+    T.Tint(card.barFill, "SetColorTexture", urgent and "danger" or "goldDim")
+    card.seconds:SetText(running and string.format("%d", math.ceil(left)) or "")
     if large then
-        T.Tint(card.seconds, "SetTextColor", "dim")
-        local fraction = (pending and roll.duration and roll.duration > 0) and math.min(1, left / roll.duration) or 0
+        T.Tint(card.seconds, "SetTextColor", urgent and "dangerText" or "text")
+        local fraction = (running and roll.duration and roll.duration > 0) and math.min(1, left / roll.duration) or 0
         card.barFill:SetWidth(math.max(1, BAR_WIDTH * fraction))
-        card.barFill:SetShown(pending)
+        card.barFill:SetShown(running)
         local own
         own, automatic = ownText(roll)
         local parts = {own}
@@ -452,8 +456,8 @@ local function render(card, roll, large, now)
     if large then
         card.status:SetShown(not choices)
     else
-        card.seconds:SetText(pending and string.format("%d", math.ceil(left)) or short)
-        T.Tint(card.seconds, "SetTextColor", pending and "dim" or key)
+        card.seconds:SetText(running and string.format("%d", math.ceil(left)) or short)
+        T.Tint(card.seconds, "SetTextColor", running and (urgent and "dangerText" or "text") or key)
     end
 
     local expanded = large and C.expanded[roll.rollID] == true

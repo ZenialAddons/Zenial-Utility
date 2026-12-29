@@ -173,7 +173,19 @@ function N.Strings()
     return out
 end
 
+-- The own name for chat lines: with the surname where the client has one (there UnitName returns the first name and the
+-- surname, joined by the client's separator), else the plain name.
 function N.OwnName()
+    local name, surname = A.Call(_G.UnitName, "player")
+    if type(name) ~= "string" then return nil end
+    if type(surname) ~= "string" or surname == "" then return name end
+    local consts = _G.Constants and _G.Constants.CharacterNameSeparatorConsts
+    local separator = type(consts) == "table" and consts.CHARACTERNAME_SURNAME_SEPARATOR or nil
+    if type(separator) ~= "string" or not A.Public(separator) or separator == "" then separator = " " end
+    return name .. separator .. surname
+end
+
+function N.PlainName()
     local name = A.Call(_G.UnitName, "player")
     return type(name) == "string" and name or nil
 end
